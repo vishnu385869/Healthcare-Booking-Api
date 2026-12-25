@@ -11,3 +11,20 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 DB_PATH = "healthcare.db"
 SECRET_SALT = "healthcare_api_salt_2026"
+def get_db() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'patient',
+            token TEXT
+        )
+        """
+    )
+    conn.commit()
+    return conn

@@ -28,3 +28,7 @@ def get_db() -> sqlite3.Connection:
     )
     conn.commit()
     return conn
+def hash_password(password: str) -> str:
+    return hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), SECRET_SALT.encode("utf-8"), 100_000
+    ).hex()

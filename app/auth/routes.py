@@ -32,3 +32,39 @@ def hash_password(password: str) -> str:
     return hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), SECRET_SALT.encode("utf-8"), 100_000
     ).hex()
+class RegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, example="Vishnu Reddy")
+    email: str = Field(..., example="vishnu@clinic.com")
+    password: str = Field(..., min_length=6, example="secret123")
+    role: Literal["patient", "doctor", "admin"] = "patient"
+@router.post("/register", status_code=status.HTTP_201_CREATED)
+def register_user(payload: RegisterRequest):
+    conn = get_db()
+    existing = conn.execute(
+        "SELECT id FROM users WHERE email = ?", (payload.email.lower(),)
+    ).fetchone()
+    if existing:
+        conn.close()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email is already registered",
+        )
+
+    pw_hash = hash_password(payload.password)
+    cursor = conn.execute(
+        "INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)",
+        (payload.name.strip(), payload.email.lower(), pw_hash, payload.role),
+    )
+    conn.commit()
+    user_id = cursor.lastrowid
+    conn.close()
+
+    return {
+        "message": "User registered successfully",
+        "user": {
+            "id": user_id,
+            "name": payload.name.strip(),
+            "email": payload.email.lower(),
+            "role": payload.role,
+        },
+    }

@@ -32,3 +32,8 @@ def hash_password(password: str) -> str:
     return hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), SECRET_SALT.encode("utf-8"), 100_000
     ).hex()
+class RegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, example="Vishnu Reddy")
+    email: str = Field(..., example="vishnu@clinic.com")
+    password: str = Field(..., min_length=6, example="secret123")
+    role: Literal["patient", "doctor", "admin"] = "patient"    

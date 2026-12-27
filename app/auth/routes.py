@@ -72,4 +72,15 @@ def register_user(payload: RegisterRequest):
 class LoginRequest(BaseModel):
     email: str = Field(..., json_schema_extra={"example": "vishnu@clinic.com"})
     password: str = Field(..., min_length=6, json_schema_extra={"example": "secret123"})
+# --- Use Case 2: User Login (Part 2: Sessions Table) ---
 
+def _ensure_sessions_table(conn: sqlite3.Connection) -> None:
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            token TEXT UNIQUE NOT NULL,
+            expires_at TEXT NOT NULL
+        )
+    """)
+    conn.commit()

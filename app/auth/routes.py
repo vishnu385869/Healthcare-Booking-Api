@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import secrets
+from datetime import datetime, timedelta
 import sqlite3
 from typing import Literal, Optional
 
@@ -68,3 +69,7 @@ def register_user(payload: RegisterRequest):
             "role": payload.role,
         },
     }
+class LoginRequest(BaseModel):
+    email: str = Field(..., json_schema_extra={"example": "vishnu@clinic.com"})
+    password: str = Field(..., min_length=6, json_schema_extra={"example": "secret123"})
+

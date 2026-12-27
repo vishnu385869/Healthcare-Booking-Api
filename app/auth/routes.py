@@ -84,3 +84,46 @@ def _ensure_sessions_table(conn: sqlite3.Connection) -> None:
         )
     """)
     conn.commit()
+# --- Use Case 2: User Login (Part 3: Endpoint) ---
+
+@router.post("/login")
+def login_user(payload: LoginRequest):
+    conn = get_db()
+    _ensure_sessions_table(conn)
+
+    # Check if user exists
+    user = conn.execute(
+        "SELECT id, name, email, password_hash, role FROM users WHERE email = ?",
+        (payload.email.lower().strip(),),
+    ).fetchone()
+
+    if not user or hash_password(payload.password) != user["password_hash"]:
+        conn.close()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        )
+
+    # Generate session token (valid for 24 hours)
+    token = secrets.token_hex(32)
+    expires_at = (datetime.utcnow() + timedelta(hours=24)).isoformat()
+
+    conn.execute(
+        "INSERT INTO sessions (user_id, token, expires_at) VALUES (?, ?, ?)",
+        (user["id"], token, expires_at),
+    )
+    conn.commit()
+    conn.close()
+
+    return {
+        "message": "Login successful",
+        "access_token": token,
+        "token_type": "bearer",
+        "expires_at": expires_at,
+        "user": {
+            "id": user["id"],
+            "name": user["name"],
+            "email": user["email"],
+            "role": user["role"],
+        },
+    }
